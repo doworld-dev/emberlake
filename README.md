@@ -6,7 +6,9 @@
 
 ## 바로 감상하기
 
-저장소 맨 위의 [index.html](index.html)을 내려받아 브라우저로 여세요. GitHub에서는 파일 화면의 **Download raw file** 버튼을 이용하면 됩니다. 이 파일 하나에 코드와 배경이 들어 있어 설치나 인터넷 연결 없이 열립니다.
+**[호숫가 불멍 열기](https://doworld-dev.github.io/emberlake/)** · 휴대폰과 PC에서 로그인 없이 바로 열립니다.
+
+오프라인으로 감상하려면 [index.html](index.html)을 내려받아 브라우저로 여세요. GitHub에서는 파일 화면의 **Download raw file** 버튼을 이용하면 됩니다. 이 파일 하나에 코드와 배경이 들어 있습니다.
 
 불꽃은 페이지가 열리면 움직입니다. **화면 아래 스피커**를 누르면 소리가 시작됩니다. 기기의 동작 줄이기가 켜져 있다면 오른쪽 위 재생 버튼으로 불꽃을 움직일 수 있습니다.
 
@@ -53,6 +55,8 @@ npm run build
 npm run check
 npm test
 ```
+
+`main`에 갱신한 `index.html`을 푸시하면 [GitHub Pages 배포 작업](https://github.com/doworld-dev/emberlake/actions/workflows/pages.yml)이 이 파일 하나를 게시합니다.
 
 브라우저 검사는 Chromium과 WebKit에서 네트워크를 끄고 로컬 파일을 엽니다. 두 브라우저를 처음 준비할 때는 다운로드가 필요합니다.
 
