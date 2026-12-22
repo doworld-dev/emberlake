@@ -5,6 +5,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = new URL('../', import.meta.url);
 
 export async function page() {
+  const processor = await build({
+    absWorkingDir: fileURLToPath(root),
+    entryPoints: ['src/sound/processor.js'],
+    bundle: true,
+    format: 'esm',
+    target: 'es2020',
+    minify: true,
+    write: false,
+  });
   const [html, css, js] = await Promise.all([
     readFile(new URL('src/index.html', root), 'utf8'),
     readFile(new URL('src/styles.css', root), 'utf8'),
@@ -15,6 +24,7 @@ export async function page() {
       format: 'iife',
       target: ['es2020'],
       minify: true,
+      define: { __WORKLET_JS__: JSON.stringify(processor.outputFiles[0].text) },
       loader: { '.webp': 'dataurl', '.glsl': 'text' },
       write: false,
     }),
