@@ -1,12 +1,9 @@
 import { Soundscape } from './synthesis.js';
 
 async function streaming(context, bus, onError) {
-  const url = URL.createObjectURL(new Blob([__WORKLET_JS__], { type: 'text/javascript' }));
-  try {
-    await context.audioWorklet.addModule(url);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  // A data URL also works on file://, where a blob URL can have an opaque origin.
+  const module = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(__WORKLET_JS__);
+  await context.audioWorklet.addModule(module);
   const node = new AudioWorkletNode(context, 'hearth', {
     numberOfInputs: 0,
     numberOfOutputs: 1,
@@ -130,7 +127,7 @@ export class Mixer {
 
   endAt(deadline) {
     this.deadline = deadline;
-    if (!this.sleep) return;
+    if (!this.sleep || !this.playing) return;
     // Schedule on the audio clock too, so a sleeping background tab can't
     // leave the sound playing while its regular timers are throttled.
     const param = this.sleep.gain;
