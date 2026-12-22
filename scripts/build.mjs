@@ -4,16 +4,24 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 
-export async function page() {
-  const processor = await build({
+async function audioScript(entry) {
+  const result = await build({
     absWorkingDir: fileURLToPath(root),
-    entryPoints: ['src/sound/processor.js'],
+    entryPoints: [entry],
     bundle: true,
     format: 'esm',
     target: 'es2020',
     minify: true,
     write: false,
   });
+  return result.outputFiles[0].text;
+}
+
+export async function page() {
+  const [processor, prepare] = await Promise.all([
+    audioScript('src/sound/processor.js'),
+    audioScript('src/sound/prepare.js'),
+  ]);
   const [html, css, js] = await Promise.all([
     readFile(new URL('src/index.html', root), 'utf8'),
     readFile(new URL('src/styles.css', root), 'utf8'),
@@ -24,8 +32,11 @@ export async function page() {
       format: 'iife',
       target: ['es2020'],
       minify: true,
-      define: { __WORKLET_JS__: JSON.stringify(processor.outputFiles[0].text) },
-      loader: { '.webp': 'dataurl', '.glsl': 'text' },
+      define: {
+        __WORKLET_JS__: JSON.stringify(processor),
+        __PREPARE_JS__: JSON.stringify(prepare),
+      },
+      loader: { '.webp': 'dataurl', '.jpg': 'dataurl', '.glsl': 'text' },
       write: false,
     }),
   ]);

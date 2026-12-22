@@ -46,11 +46,35 @@ async function localPage(browser, settings = {}, fallbacks = false) {
           return undefined;
         },
       });
+      Object.defineProperty(navigator, 'mediaSession', { value: undefined });
+      Object.defineProperty(window, 'Worker', { value: undefined });
     }
     // Measure actual audio at the end of the graph, including mute and fades.
     const qa = (window.qa = { mode: 'unstarted', pops: 0, nowDelta: 0 });
     const now = Date.now;
     Date.now = () => now() + qa.nowDelta;
+    qa.actions = {};
+    if (navigator.mediaSession) {
+      const proto = Object.getPrototypeOf(navigator.mediaSession);
+      const register = proto.setActionHandler;
+      proto.setActionHandler = function (action, handler) {
+        register.call(this, action, handler);
+        qa.actions[action] = handler;
+      };
+    }
+    const nativeURL = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (object) => {
+      if (object.type === 'audio/wav') qa.track = object;
+      return nativeURL(object);
+    };
+    const interval = window.setInterval;
+    window.setInterval = (callback, ...rest) =>
+      interval(
+        () => {
+          if (!qa.freezeIntervals) callback();
+        },
+        ...rest,
+      );
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (...args) {
       const result = connect.apply(this, args);
@@ -91,6 +115,22 @@ async function audioOn(page) {
 async function audioOff(page) {
   await page.waitForFunction(() => qa.meter?.context.state === 'suspended');
   assert.ok(await page.evaluate(() => qa.rms() < 0.001));
+}
+
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+async function nativeOn(page) {
+  await page.waitForFunction(() => {
+    const audio = document.querySelector('audio');
+    return audio && !audio.paused && audio.readyState >= 2 && audio.currentTime > 0;
+  });
+  assert.equal(await page.locator('#sound').getAttribute('aria-label'), '소리 끄기');
+  assert.ok(
+    await page.evaluate(async () => {
+      const part = await qa.track.slice(44, 44 + 32000 * 4).arrayBuffer();
+      return new Int16Array(part).some((sample) => Math.abs(sample) > 100);
+    }),
+  );
 }
 
 async function clip(page) {
@@ -229,16 +269,148 @@ for (const engine of [chromium, webkit]) {
       await finish();
     });
 
-    await t.test('touch input, rotation, short windows and the longest timer', async () => {
-      const { page, finish } = await localPage(browser, {
-        viewport: { width: 390, height: 844 },
-        hasTouch: true,
-        isMobile: true,
+    await t.test(
+      'lock-screen and native transport actions keep sound controls in sync',
+      async () => {
+        const { page, finish } = await localPage(browser, phone);
+        const audio = page.locator('#ambience');
+        assert.equal(await audio.getAttribute('src'), null);
+        await page.locator('#sound').tap();
+        await nativeOn(page);
+        await page.waitForFunction(() => navigator.mediaSession.playbackState === 'playing');
+        assert.equal(await page.evaluate(() => qa.mode), 'unstarted');
+        assert.equal(
+          await page.evaluate(() => navigator.mediaSession.metadata.title),
+          '호숫가 불멍',
+        );
+        const origin = await audio.getAttribute('src');
+        await page.evaluate(() => qa.actions.pause());
+        await page.waitForFunction(() => navigator.mediaSession.playbackState === 'paused');
+        assert.equal(await audio.evaluate((a) => a.paused), true);
+        assert.equal(await page.locator('#sound').getAttribute('aria-label'), '소리 켜기');
+        await page.evaluate(() => qa.actions.play());
+        await nativeOn(page);
+        assert.equal(await audio.getAttribute('src'), origin);
+        await audio.evaluate((a) => a.pause());
+        await page.waitForSelector('#sound[aria-label="소리 켜기"]');
+        await audio.evaluate((a) => a.play());
+        await nativeOn(page);
+        await page.locator('#rain-toggle').tap();
+        await nativeOn(page);
+        assert.match(
+          await page.evaluate(() => navigator.mediaSession.metadata.artist),
+          /장작 소리와 빗소리/,
+        );
+        await page.locator('#fire-toggle').tap();
+        await nativeOn(page);
+        assert.match(
+          await page.evaluate(() => navigator.mediaSession.metadata.artist),
+          /· 빗소리$/,
+        );
+        await page.locator('#rain').press('End');
+        await nativeOn(page);
+        await page.locator('#fire-toggle').tap();
+        await nativeOn(page);
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(400);
+        await nativeOn(page);
+        await finish();
+      },
+    );
+
+    await t.test(
+      'a phone without Media Session or workers still gets native playback',
+      async () => {
+        const { page, finish } = await localPage(browser, phone, true);
+        await page.locator('#rain-toggle').tap();
+        await nativeOn(page);
+        await page.locator('#ambience').evaluate((audio) => audio.pause());
+        await page.waitForSelector('#sound[aria-label="소리 켜기"]');
+        await page.locator('#sound').tap();
+        await nativeOn(page);
+        await page.locator('#fire-toggle').tap();
+        await nativeOn(page);
+        await finish();
+      },
+    );
+
+    await t.test('wall-clock timer survives system pauses and stops a suspended page', async () => {
+      const { page, finish } = await localPage(browser, phone);
+      const audio = page.locator('#ambience');
+      await page.locator('#timer').tap();
+      await page.locator('[data-minutes="15"]').tap();
+      assert.equal(await audio.getAttribute('src'), null);
+      const stopTime = await page.locator('#timer-note').textContent();
+      assert.match(stopTime, /\d+:\d\d/);
+      await page.locator('#sound').tap();
+      await nativeOn(page);
+      assert.ok(await audio.evaluate((a) => !a.loop && a.duration > 895 && a.duration <= 900));
+      await page.evaluate(() => {
+        qa.actions.pause();
+        qa.freezeIntervals = true;
+        qa.nowDelta += 890000;
+        qa.actions.play();
       });
+      await page.waitForFunction(() => document.querySelector('audio').currentTime > 889);
       await page.locator('#rain-toggle').tap();
-      await audioOn(page);
+      await nativeOn(page);
+      assert.ok(await audio.evaluate((a) => a.duration < 10 && !a.loop));
+      assert.equal(await page.locator('#timer-note').textContent(), stopTime);
+      await page.evaluate(() => {
+        qa.actions.pause();
+        qa.nowDelta += 15000;
+        qa.actions.play();
+      });
+      await page.waitForSelector('#motion[aria-label="움직임 재생"]');
+      assert.equal(await audio.getAttribute('src'), null);
+      assert.equal(await page.locator('#countdown').textContent(), '');
+      assert.equal(await page.evaluate(() => navigator.mediaSession.playbackState), 'none');
+      await page.locator('#sound').tap();
+      await nativeOn(page);
+      assert.equal(await audio.evaluate((a) => a.loop), true);
+      await page.locator('#timer').tap();
+      await page.locator('[data-minutes="30"]').tap();
+      await nativeOn(page);
+      await page.locator('#timer').tap();
+      await page.locator('#cancel').tap();
+      await nativeOn(page);
+      assert.equal(await audio.evaluate((a) => a.loop), true);
+      await finish();
+    });
+
+    await t.test('native media ends by itself with the JavaScript countdown frozen', async () => {
+      const { page, finish } = await localPage(browser, phone);
+      await page.locator('#sound').tap();
+      await nativeOn(page);
+      await page.locator('#timer').tap();
+      await page.evaluate(() => {
+        qa.freezeIntervals = true;
+        document.querySelector('[data-minutes="15"]').dataset.minutes = '0.05';
+        // Simulate a background page unable to service either JS clock.
+        const audio = document.querySelector('audio');
+        audio.addEventListener('timeupdate', (event) => event.stopImmediatePropagation(), true);
+        audio.addEventListener('ended', () => {
+          qa.naturalEnd = true;
+        });
+      });
+      await page.locator('[data-minutes="0.05"]').tap();
+      await nativeOn(page);
+      await page.waitForFunction(() => qa.naturalEnd);
+      assert.equal(await page.locator('#ambience').getAttribute('src'), null);
+      assert.equal(await page.locator('#countdown').textContent(), '');
+      await finish();
+    });
+
+    await t.test('touch input, rotation, short windows and the longest timer', async () => {
+      const { page, finish } = await localPage(browser, phone);
+      await page.locator('#rain-toggle').tap();
+      await nativeOn(page);
       await page.locator('#timer').tap();
       await page.locator('[data-minutes="120"]').tap();
+      await nativeOn(page);
+      assert.ok(
+        await page.locator('#ambience').evaluate((a) => a.duration > 7195 && a.duration <= 7200),
+      );
       for (const [width, height] of [
         [390, 844],
         [320, 568],

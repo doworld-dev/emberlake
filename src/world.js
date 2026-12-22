@@ -62,9 +62,9 @@ export function createWorld(onPop) {
   }
   const air = createAir(document.getElementById('air'), canvas.dataset.renderer === 'canvas2d');
 
-  function burst(x, power) {
+  function burst(x, power, stoked = false) {
     air.burst(3 + Math.round(power * 12), x, power);
-    if (view) onPop(power, x * 1.5);
+    if (view) onPop(power, x * 1.5, stoked);
   }
 
   function update(dt) {
@@ -175,7 +175,7 @@ export function createWorld(onPop) {
       const dy = (view.y - y) / view.unit;
       if (Math.abs(dx) > 0.46 || dy < -0.18 || dy > 0.52) return false;
       heat = 1;
-      burst(dx * 0.72, 1);
+      burst(dx * 0.72, 1, true);
       return true;
     },
   };

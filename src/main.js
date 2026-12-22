@@ -1,5 +1,6 @@
 import { createWorld } from './world.js';
 import { Mixer } from './sound/mixer.js';
+import { MobileMixer, useMobileAudio } from './sound/mobile.js';
 
 const byId = (id) => document.getElementById(id);
 const sound = byId('sound');
@@ -15,12 +16,19 @@ let playing = false;
 let idle, notice, interval;
 let deadline = 0;
 
-const mixer = new Mixer(() => {
+function soundError() {
   playing = false;
   syncSound();
   announce('소리를 재생할 수 없어요. 브라우저의 오디오 설정을 확인해 주세요.');
-});
-const world = createWorld((power, pan) => mixer.pop(power, pan));
+}
+const mixer = useMobileAudio()
+  ? new MobileMixer(byId('ambience'), {
+      control: setPlayback,
+      expire: finishTimer,
+      error: soundError,
+    })
+  : new Mixer(soundError);
+const world = createWorld((power, pan, stoked) => mixer.pop(power, pan, stoked));
 
 function announce(text) {
   clearTimeout(notice);
@@ -49,7 +57,7 @@ function reveal() {
   }
 }
 
-function syncSound() {
+function syncSound(editing = false) {
   if (!levels.fire && !levels.rain) playing = false;
   for (const channel of ['fire', 'rain']) {
     const level = levels[channel];
@@ -64,15 +72,19 @@ function syncSound() {
     range.setAttribute('aria-valuetext', level + '%');
   }
   button(sound, playing ? '소리 끄기' : '소리 켜기', playing ? 'on' : 'off');
-  mixer.set(playing, levels.fire / 100, levels.rain / 100);
+  mixer.set(playing, levels.fire / 100, levels.rain / 100, editing);
   world.rain(levels.rain / 100);
   reveal();
 }
 
-function toggleSound() {
-  if (!levels.fire && !levels.rain) levels.fire = remembered.fire;
-  playing = !playing;
+function setPlayback(next) {
+  if (next && !levels.fire && !levels.rain) levels.fire = remembered.fire;
+  playing = next;
   syncSound();
+}
+
+function toggleSound() {
+  setPlayback(!playing);
 }
 
 function toggleChannel(channel) {
@@ -91,10 +103,11 @@ for (const channel of ['fire', 'rain']) {
   input.addEventListener('input', () => {
     levels[channel] = input.valueAsNumber;
     playing = true;
-    syncSound();
+    syncSound(true);
   });
   input.addEventListener('change', () => {
     if (levels[channel]) remembered[channel] = levels[channel];
+    mixer.flush?.();
   });
 }
 sound.addEventListener('click', toggleSound);
@@ -151,16 +164,18 @@ function openTimer(open, returnFocus = true) {
   reveal();
 }
 
+function finishTimer() {
+  if (!deadline) return;
+  setPlayback(false);
+  mixer.release?.();
+  pause(true);
+  setTimer(0);
+  announce('취침 타이머가 끝났어요.');
+}
+
 function clock() {
   const left = Math.ceil((deadline - Date.now()) / 1000);
-  if (left <= 0) {
-    playing = false;
-    syncSound();
-    pause(true);
-    setTimer(0);
-    announce('취침 타이머가 끝났어요.');
-    return;
-  }
+  if (left <= 0) return finishTimer();
   const hours = Math.floor(left / 3600);
   const minutes = Math.floor(left / 60) % 60;
   const mm = String(minutes).padStart(2, '0');
@@ -172,6 +187,13 @@ function setTimer(minutes) {
   clearInterval(interval);
   deadline = minutes ? Date.now() + minutes * 60000 : 0;
   mixer.endAt(deadline);
+  const time = new Date(deadline).toLocaleTimeString('ko-KR', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  byId('timer-note').textContent = deadline
+    ? time + '에 소리와 움직임이 멈춰요.'
+    : '시간이 되면 소리와 움직임이 멈춰요.';
   timer.classList.toggle('selected', !!deadline);
   byId('cancel').hidden = !deadline;
   for (const choice of schedule.querySelectorAll('.choices button')) {
@@ -191,7 +213,10 @@ schedule.addEventListener('click', (event) => {
   openTimer(false);
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && deadline) clock();
+  if (deadline) clock();
+});
+window.addEventListener('pageshow', () => {
+  if (deadline) clock();
 });
 document.addEventListener('click', (event) => {
   if (!schedule.hidden && !schedule.contains(event.target) && !timer.contains(event.target)) {

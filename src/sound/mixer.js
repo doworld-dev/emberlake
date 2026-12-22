@@ -1,4 +1,4 @@
-import { Soundscape } from './synthesis.js';
+import { fireGain, limit, rainGain, rate, renderLoop } from './track.js';
 
 async function streaming(context, bus, onError) {
   // A data URL also works on file://, where a blob URL can have an opaque origin.
@@ -21,7 +21,6 @@ async function streaming(context, bus, onError) {
 // Some browsers disallow worklets when opening index.html directly from disk.
 // Keep their sound on the audio thread by looping two locally rendered beds.
 function buffered(context, bus) {
-  const synth = new Soundscape(32000);
   const channels = {};
   for (const channel of ['fire', 'rain']) {
     const source = context.createBufferSource();
@@ -29,19 +28,10 @@ function buffered(context, bus) {
     channels[channel] = level.gain;
     level.gain.value = 0;
     const length = channel === 'fire' ? 325911 : 415973;
-    const fade = 6400;
-    const buffer = context.createBuffer(2, length + fade, synth.rate);
-    const samples = [buffer.getChannelData(0), buffer.getChannelData(1)];
-    synth[channel](...samples);
-    for (const data of samples) {
-      for (let i = 0; i < fade; i++) {
-        const phase = (Math.PI * 0.5 * i) / fade;
-        data[i] = data[i] * Math.sin(phase) + data[i + length] * Math.cos(phase);
-      }
-    }
+    const buffer = context.createBuffer(2, length, rate);
+    renderLoop(channel, length).forEach((data, side) => buffer.copyToChannel(data, side));
     source.buffer = buffer;
     source.loop = true;
-    source.loopEnd = length / synth.rate;
     source.connect(level).connect(bus);
     source.start();
   }
@@ -53,10 +43,7 @@ function limiter(context) {
   const curve = new Float32Array(4097);
   for (let i = 0; i < curve.length; i++) {
     const x = i / 2048 - 1;
-    curve[i] =
-      Math.abs(x) <= 0.44
-        ? x
-        : Math.sign(x) * (0.44 + 0.46 * Math.tanh((Math.abs(x) - 0.44) / 0.46));
+    curve[i] = limit(x);
   }
   node.curve = curve;
   return node;
@@ -112,8 +99,8 @@ export class Mixer {
       if (!this.playing) return;
       this.sources = sources;
       const now = ctx.currentTime;
-      sources.fire.setTargetAtTime(1.84 * this.fire ** 1.24, now, 0.047);
-      sources.rain.setTargetAtTime(1.54 * this.rain ** 1.24, now, 0.055);
+      sources.fire.setTargetAtTime(fireGain(this.fire), now, 0.047);
+      sources.rain.setTargetAtTime(rainGain(this.rain), now, 0.055);
       this.fader.gain.setTargetAtTime(1, now, 0.093);
       this.endAt(this.deadline);
     } catch (error) {

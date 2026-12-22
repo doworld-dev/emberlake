@@ -70,6 +70,7 @@
         <path d="M16.15 8.3a5.6 5.6 0 0 1 0 7.4m2.9-10.25a9.6 9.6 0 0 1 0 13.1" />
       </symbol>
     </svg>
+    <audio id="ambience" preload="none" playsinline></audio>
     <main aria-label="호숫가 불멍">
       <div id="scene">
         <canvas
@@ -123,7 +124,7 @@
           </button>
           <section id="schedule" aria-labelledby="sleep-title" hidden>
             <h2 id="sleep-title">취침 타이머</h2>
-            <p>시간이 되면 소리와 움직임이 멈춰요.</p>
+            <p id="timer-note">시간이 되면 소리와 움직임이 멈춰요.</p>
             <div class="choices">
               <button data-minutes="15">15분</button>
               <button data-minutes="30">30분</button>
