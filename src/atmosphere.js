@@ -4,7 +4,7 @@ const tau = 2 * Math.PI;
 function emberLight() {
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = 48;
-  const c = sprite.getContext('2d');
+  const c = sprite.getContext('2d', { willReadFrequently: true });
   const light = c.createRadialGradient(24, 24, 0, 24, 24, 24);
   light.addColorStop(0, '#ffcf66');
   light.addColorStop(0.12, '#ff7010bd');
@@ -15,8 +15,8 @@ function emberLight() {
   return sprite;
 }
 
-export function createAir(canvas) {
-  const c = canvas.getContext('2d');
+export function createAir(canvas, software = false) {
+  const c = canvas.getContext('2d', { willReadFrequently: software });
   const sparks = [];
   const halo = emberLight();
   const drops = [];

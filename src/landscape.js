@@ -80,7 +80,7 @@ export function depthMask(plate) {
   const mask = document.createElement('canvas');
   mask.width = plate.w;
   mask.height = plate.h;
-  const ctx = mask.getContext('2d', { alpha: false });
+  const ctx = mask.getContext('2d', { alpha: false, willReadFrequently: true });
   ctx.globalCompositeOperation = 'lighter';
   for (const [outline, color] of [
     [plate.near, 'red'],

@@ -3,10 +3,20 @@ import { createAir } from './atmosphere.js';
 import { landscape, frame } from './landscape.js';
 import { canvasFire } from './canvas-fire.js';
 
+function softwareRenderer(gl) {
+  // Some drivers accept failIfMajorPerformanceCaveat even on CPU adapters.
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return (
+    info &&
+    /SwiftShader|llvmpipe|lavapipe|Basic Render Driver|softpipe/i.test(
+      gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+    )
+  );
+}
+
 export function createWorld(onPop) {
   let canvas = document.getElementById('lake');
   let renderer, background;
-  const air = createAir(document.getElementById('air'));
   let width, height, view, loaded, loading;
   let time = 0;
   let last = 0;
@@ -25,17 +35,24 @@ export function createWorld(onPop) {
     canvas = replacement;
     renderer = canvasFire(canvas);
     canvas.dataset.renderer = 'canvas2d';
+    document.body.classList.add('software');
     minFrame = 1000 / 32;
     if (loaded) {
       renderer.setScene(loaded, background);
       for (let i = 0; i < 36; i++) renderer.advance(time - (36 - i) / 30, 1 / 30, 0, 1);
-      paint();
+      resize();
     }
   }
 
   try {
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
-    if (gl) {
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      // Software WebGL can be slower than the dedicated low-resolution solver.
+      failIfMajorPerformanceCaveat: true,
+    });
+    if (gl && !softwareRenderer(gl)) {
       renderer = createFire(gl);
       canvas.dataset.renderer = 'webgl2';
       canvas.addEventListener('webglcontextlost', useCanvas, { once: true });
@@ -43,6 +60,7 @@ export function createWorld(onPop) {
   } catch {
     useCanvas();
   }
+  const air = createAir(document.getElementById('air'), canvas.dataset.renderer === 'canvas2d');
 
   function burst(x, power) {
     air.burst(3 + Math.round(power * 12), x, power);
@@ -93,7 +111,8 @@ export function createWorld(onPop) {
     }
     width = innerWidth;
     height = innerHeight;
-    const density = Math.min(2, devicePixelRatio, Math.sqrt(3200000 / width / height));
+    const pixelLimit = canvas.dataset.renderer === 'canvas2d' ? 1152000 : 3200000;
+    const density = Math.min(2, devicePixelRatio, Math.sqrt(pixelLimit / width / height));
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
     air.resize(width, height, density);
@@ -150,7 +169,7 @@ export function createWorld(onPop) {
         paint();
       }
     },
-    stoke(x, y) {
+    stoke(x = view?.x, y = view?.y) {
       if (!view || paused) return false;
       const dx = (x - view.x) / view.unit;
       const dy = (view.y - y) / view.unit;

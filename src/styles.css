@@ -182,6 +182,13 @@ h1 {
   -webkit-backdrop-filter: blur(30px) saturate(135%);
   backdrop-filter: blur(30px) saturate(135%);
 }
+.software {
+  --glass: rgba(20, 18, 20, 0.91);
+}
+.software :is(.tool, .mixer, #schedule, #message) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 .mixer {
   position: absolute;
   bottom: max(var(--bottom), calc(env(safe-area-inset-bottom) + 12px));

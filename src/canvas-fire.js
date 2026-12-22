@@ -42,7 +42,7 @@ function sample(field, x, y) {
 }
 
 export function canvasFire(canvas) {
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   const layer = document.createElement('canvas');
   layer.width = W;
   layer.height = H;

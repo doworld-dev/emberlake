@@ -4,6 +4,14 @@ import { existsSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 
 const entry = new URL('../index.html', import.meta.url).href;
+const ready = () => {
+  const canvas = document.querySelector('#lake');
+  return (
+    canvas?.dataset.renderer &&
+    canvas.width !== 300 &&
+    Math.abs(canvas.width / canvas.height - innerWidth / innerHeight) < 0.01
+  );
+};
 const isChromeInstalled = existsSync('/Applications/Google Chrome.app');
 const options = {
   chromium:
@@ -66,7 +74,7 @@ async function localPage(browser, settings = {}, fallbacks = false) {
     };
   }, fallbacks);
   await page.goto(entry);
-  await page.waitForFunction(() => document.querySelector('#lake')?.width === innerWidth);
+  await page.waitForFunction(ready);
   return {
     page,
     finish: async () => {
@@ -130,7 +138,10 @@ for (const engine of [chromium, webkit]) {
 
     await t.test('the fire moves, pauses and resumes without external resources', async () => {
       const { page, finish } = await localPage(browser);
-      assert.equal(await page.locator('#lake').getAttribute('data-renderer'), 'webgl2');
+      assert.match(
+        await page.locator('#lake').getAttribute('data-renderer'),
+        /^(webgl2|canvas2d)$/,
+      );
       assert.equal(await page.evaluate(() => qa.mode), 'unstarted');
       const a = await clip(page);
       await page.waitForTimeout(280);
@@ -165,6 +176,8 @@ for (const engine of [chromium, webkit]) {
         assert.equal(await page.evaluate(() => qa.mode), 'stream');
         await page.mouse.click(630, 513);
         await page.waitForFunction(() => qa.pops === 1);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => qa.pops === 2);
         await page.locator('#rain-toggle').click();
         assert.equal(await rain.inputValue(), '45');
         await fire.press('Home');
@@ -239,7 +252,7 @@ for (const engine of [chromium, webkit]) {
         [2560, 720],
       ]) {
         await page.setViewportSize({ width, height });
-        await page.waitForFunction(() => document.querySelector('#lake').width === innerWidth);
+        await page.waitForFunction(ready);
         await checkLayout(page);
         await page.locator('#timer').tap();
         await checkLayout(page);
@@ -275,13 +288,15 @@ for (const engine of [chromium, webkit]) {
         await page.waitForFunction(() => !!document.fullscreenElement);
         await page.keyboard.press('f');
         await page.waitForFunction(() => !document.fullscreenElement);
-        await page.evaluate(() =>
-          document
-            .getElementById('lake')
-            .getContext('webgl2')
-            .getExtension('WEBGL_lose_context')
-            .loseContext(),
-        );
+        if ((await page.locator('#lake').getAttribute('data-renderer')) === 'webgl2') {
+          await page.evaluate(() =>
+            document
+              .getElementById('lake')
+              .getContext('webgl2')
+              .getExtension('WEBGL_lose_context')
+              .loseContext(),
+          );
+        }
         await page.waitForSelector('[data-renderer=canvas2d]');
         const before = await clip(page);
         await page.waitForTimeout(300);

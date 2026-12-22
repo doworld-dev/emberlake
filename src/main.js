@@ -219,6 +219,9 @@ document.addEventListener('keydown', (event) => {
   reveal();
   if (event.repeat) return;
   switch (event.code) {
+    case 'Enter':
+      if (!event.target.closest('button,input')) world.stoke();
+      break;
     case 'KeyH':
       if (!quiet) hide();
       break;
