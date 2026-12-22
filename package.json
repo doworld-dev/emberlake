@@ -1,0 +1,19 @@
+{
+  "name": "emberlake",
+  "version": "1.0.0",
+  "description": "An offline, real-time campfire on a mountain lake",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "prettier --check src/*.js scripts/*.mjs tests/*.mjs index.html styles.css"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3"
+  }
+}
