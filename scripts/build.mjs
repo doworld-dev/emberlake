@@ -36,6 +36,13 @@ export async function page() {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const html = await page();
-  await writeFile(new URL('index.html', root), html);
+  const output = new URL('index.html', root);
+  if (process.argv.includes('--check')) {
+    if ((await readFile(output, 'utf8')) !== html) {
+      throw new Error('Run npm run build to refresh the offline page.');
+    }
+  } else {
+    await writeFile(output, html);
+  }
   console.log('index.html · ' + (Buffer.byteLength(html) / 1048576).toFixed(2) + ' MiB');
 }
