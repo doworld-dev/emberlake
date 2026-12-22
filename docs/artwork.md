@@ -1,6 +1,6 @@
 # 배경 원화
 
-ChatGPT 내장 이미지 생성 도구로 만든 두 원화를 WebP로 저장했습니다. 불꽃이 없는 장작 더미와 주변 풍경을 담았습니다. 두 번째 원화는 첫 번째 원화를 참조해 세로 화면에 맞게 제작했습니다.
+ChatGPT 내장 이미지 생성 도구로 만든 세 원화를 WebP로 저장했습니다. 불꽃이 없는 장작 더미와 주변 풍경을 담았습니다. 가로 원화를 참조해 세로 화면과 초광폭 화면에 맞는 원화를 만들었습니다.
 
 ## assets/lake.webp
 
@@ -19,4 +19,13 @@ Use case: precise-object-edit
 Asset type: vertical 9:16 smartphone wallpaper, photorealistic cinematic lakeside background.
 Recompose the exact same lake at the exact same moment for a tall portrait 9:16 crop. Keep the same mountain shapes, moon, cabin, night sky, logs, lake, light, mood, and crisp realistic color grade of the reference. Bring the little illuminated cabin on the right and the thin crescent moon in the upper left a little closer to the center so they remain visible in portrait. Preserve the silhouetted pine framing near the edges. Horizon is 45% from the top. Keep a lot of sky with delicate stars and wispy clouds.
 Important: keep the same cross-stack of two charred glowing logs on the coals in the center foreground, taking up around 62% of frame width, centered at 67% of image height from the top. Leave a clear 20% of the picture as dark ground below the ring of stones. NO FLAMES, ONLY RED EMBERS. No smoke, no flying sparks, no people, no text or symbols, no borders, no user interface. Add height above and below, do not stretch the artwork.
+```
+
+## assets/lake-panorama.webp
+
+```text
+Use case: precise-object-edit
+Asset type: ultra-wide cinematic panorama of the same lake, for a 32:9 computer monitor.
+Use the supplied image as the reference. Extend the original photograph outwards to the left and right, preserving its central composition, form, mood, color grade and lighting. The requested aspect ratio is an extremely wide 3:1 panorama, 2400x800. The center 56% of the new image should be exactly the supplied picture, with extra space as a natural, continuous, seamless continuation of the conifer forest and lakeside on either side. Keep the thin crescent moon, the starry upper sky, alpine peaks, the calm lake, glowing cabin with tiny reflections, two crossed charred logs, warm coals and boulders. Do not crop the image vertically. Keep all of the supplied frame and expand sideways. Maintain dark tree trunks and deep atmospheric shadow in the added sides. Keep the exact same crisscross shape and angle of the two logs. Log stack should be horizontally centered and only 20% of the new width, centered at 66% of frame height. Keep some dark soil below the ring of stones, and the same upper third sky.
+The coals are glowing, NO FLAMES AT ALL. No smoke, no sparks, no people, no new objects, no repeating elements, no borders or bars, no UI or lettering.
 ```

@@ -100,6 +100,7 @@ p {
 }
 header {
   position: absolute;
+  z-index: 1;
   inset: 0 0 auto;
   display: flex;
   align-items: center;
@@ -349,6 +350,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 #message {
   position: absolute;
+  z-index: 2;
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(var(--bottom) + 106px);
@@ -412,7 +414,7 @@ input[type='range']:active::-webkit-slider-thumb {
     opacity: 0;
   }
 }
-@media (max-width: 620px), (max-height: 530px) {
+@media (max-width: 620px), (max-height: 610px) {
   :root {
     --side: 18px;
     --top: 18px;
@@ -507,6 +509,35 @@ input[type='range']:active::-webkit-slider-thumb {
   }
   #schedule p {
     margin-bottom: 10px;
+  }
+}
+@media (max-height: 380px) {
+  #schedule {
+    width: 320px;
+    top: calc(100% + 9px);
+    padding: 13px 15px;
+  }
+  #schedule p {
+    margin: 4px 0 8px;
+  }
+  .choices {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  #schedule button {
+    height: 38px;
+  }
+  #schedule #cancel {
+    height: 34px;
+    margin-top: 4px;
+  }
+}
+@media (min-aspect-ratio: 31/10) {
+  :root {
+    --bottom: clamp(12px, 2.1vh, 26px);
+  }
+  .mixer {
+    padding-block: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

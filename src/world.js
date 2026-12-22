@@ -7,7 +7,7 @@ export function createWorld(onPop) {
   let canvas = document.getElementById('lake');
   let renderer, background;
   const air = createAir(document.getElementById('air'));
-  let width, height, view, loaded;
+  let width, height, view, loaded, loading;
   let time = 0;
   let last = 0;
   let nextPop = 1.1;
@@ -79,9 +79,13 @@ export function createWorld(onPop) {
   async function resize() {
     const plate = landscape(innerWidth, innerHeight);
     if (loaded !== plate) {
+      if (loading === plate) return;
+      loading = plate;
       const image = new Image();
       image.src = plate.src;
       await image.decode();
+      if (loading !== plate) return;
+      loading = null;
       if (plate !== landscape(innerWidth, innerHeight)) return;
       loaded = plate;
       background = image;

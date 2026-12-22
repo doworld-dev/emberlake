@@ -108,6 +108,10 @@ async function checkLayout(page) {
         problems.push([el.id || el.tagName, b.toJSON()]);
       if (el.scrollWidth > el.clientWidth + 2 && el.classList.contains('channel-toggle'))
         problems.push('channel label overflow');
+      if (el.matches('button,input')) {
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        if (!el.contains(hit)) problems.push([el.id || el.textContent, 'covered by', hit?.id]);
+      }
     }
     if (
       document.querySelector('h1').getBoundingClientRect().right >
@@ -131,7 +135,7 @@ for (const engine of [chromium, webkit]) {
       const a = await clip(page);
       await page.waitForTimeout(280);
       const b = await clip(page);
-      assert.notDeepEqual(a, b);
+      assert.ok(!a.equals(b));
       await page.locator('#motion').click();
       await page.waitForTimeout(80);
       const frozen = await clip(page);
@@ -226,10 +230,13 @@ for (const engine of [chromium, webkit]) {
         [390, 844],
         [320, 568],
         [375, 667],
+        [568, 320],
+        [667, 375],
         [844, 390],
         [912, 996],
         [1024, 768],
         [1800, 680],
+        [2560, 720],
       ]) {
         await page.setViewportSize({ width, height });
         await page.waitForFunction(() => document.querySelector('#lake').width === innerWidth);

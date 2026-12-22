@@ -161,7 +161,11 @@ function clock() {
     announce('취침 타이머가 끝났어요.');
     return;
   }
-  countdown.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  const hours = Math.floor(left / 3600);
+  const minutes = Math.floor(left / 60) % 60;
+  const mm = String(minutes).padStart(2, '0');
+  countdown.textContent =
+    (hours ? hours + ':' : '') + mm + ':' + String(left % 60).padStart(2, '0');
 }
 
 function setTimer(minutes) {

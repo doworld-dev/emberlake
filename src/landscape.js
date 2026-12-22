@@ -1,5 +1,6 @@
 import lake from '../assets/lake.webp';
 import portrait from '../assets/lake-portrait.webp';
+import panorama from '../assets/lake-panorama.webp';
 
 // All distances in the simulation are in units of one stack of firewood.
 // The outlines below locate the wood and stone silhouettes in each plate.
@@ -32,7 +33,23 @@ const tall = {
     'M0 1009 L167 1043 210 1104 247 1100 304 1116 338 1142 370 1124 415 1104 469 1097 521 1102 562 1127 576 1108 628 1087 681 1080 713 1088 756 1077 799 1039 992 968 V1586 H0 Z',
 };
 
+const panoramic = {
+  src: panorama,
+  w: 2172,
+  h: 724,
+  x: 1078,
+  y: 485,
+  unit: 450,
+  water: 327,
+  cabin: 1525,
+  near: 'M890 480 Q884 432 910 405 L927 397 975 409 1032 426 1093 444 1149 459 1214 471 1290 483 Q1325 523 1261 562 L1217 552 1145 536 1078 513 1023 500 951 488Z',
+  far: 'M850 544 Q843 515 880 501 L950 488 946 434 1033 427 1106 415 1178 403 1244 386 Q1266 428 1261 461 L1178 482 1107 518 1046 543 941 574 893 582 Q852 581 850 544Z',
+  stones:
+    'M0 441 L772 507 822 571 859 569 890 578 936 607 952 590 985 576 1035 565 1072 566 1111 577 1134 600 1164 578 1199 567 1241 559 1272 564 1304 545 1394 492 2172 430 V724 H0 Z',
+};
+
 export function landscape(width, height) {
+  if (width / height > 2.03) return panoramic;
   return width / height < 0.97 ? tall : wide;
 }
 
@@ -41,7 +58,12 @@ export function frame(plate, width, height) {
   const w = scale * plate.w;
   const h = scale * plate.h;
   const left = (width - w) / 2;
-  const top = Math.max(height - h, Math.min(0, 0.665 * height - plate.y * scale));
+  const focus = 0.665 * height - plate.y * scale;
+  // Keep the crescent clear of the top edge on a 32:9 monitor.
+  const top = Math.max(
+    height - h,
+    Math.min(0, plate === panoramic && width / height < 3.65 ? Math.max(-0.055 * h, focus) : focus),
+  );
   return {
     w,
     h,
