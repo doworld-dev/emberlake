@@ -63,9 +63,19 @@ async function localPage(browser, settings = {}, fallbacks = false) {
       };
     }
     const nativeURL = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    qa.urls = new Set();
     URL.createObjectURL = (object) => {
-      if (object.type === 'audio/wav') qa.track = object;
-      return nativeURL(object);
+      const url = nativeURL(object);
+      if (object.type === 'audio/wav') {
+        qa.track = object;
+        qa.urls.add(url);
+      }
+      return url;
+    };
+    URL.revokeObjectURL = (url) => {
+      qa.urls.delete(url);
+      revoke(url);
     };
     const interval = window.setInterval;
     window.setInterval = (callback, ...rest) =>
@@ -122,7 +132,14 @@ const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 async function nativeOn(page) {
   await page.waitForFunction(() => {
     const audio = document.querySelector('audio');
-    return audio && !audio.paused && audio.readyState >= 2 && audio.currentTime > 0;
+    return (
+      audio &&
+      audio.currentSrc === audio.src &&
+      !audio.paused &&
+      !audio.seeking &&
+      audio.readyState >= 2 &&
+      audio.currentTime > 0
+    );
   });
   assert.equal(await page.locator('#sound').getAttribute('aria-label'), '소리 끄기');
   assert.ok(
@@ -318,6 +335,37 @@ for (const engine of [chromium, webkit]) {
       },
     );
 
+    await t.test('a rapid remix keeps one source and loops without a play gesture', async () => {
+      const { page, finish } = await localPage(browser, phone);
+      await page.locator('#sound').tap();
+      await nativeOn(page);
+      await page.evaluate(() => {
+        const rain = document.getElementById('rain');
+        for (let i = 1; i <= 80; i++) {
+          rain.value = i;
+          rain.dispatchEvent(new Event('input'));
+        }
+        rain.dispatchEvent(new Event('change'));
+        document.getElementById('sound').click();
+        document.getElementById('sound').click();
+      });
+      await nativeOn(page);
+      assert.equal(await page.locator('#rain').inputValue(), '80');
+      assert.equal(await page.evaluate(() => qa.urls.size), 1);
+      // Seek only after the replacement stream has advanced beyond startup.
+      await page.waitForFunction(() => document.querySelector('audio').currentTime > 0.4);
+      await page.locator('#ambience').evaluate((audio) => {
+        audio.currentTime = audio.duration - 0.6;
+      });
+      await page.waitForFunction(() => {
+        const a = document.getElementById('ambience');
+        return !a.seeking && a.currentTime > 0.12 && a.currentTime < 4 && !a.paused;
+      });
+      assert.equal(await page.evaluate(() => navigator.mediaSession.playbackState), 'playing');
+      assert.equal(await page.locator('#message').textContent(), '');
+      await finish();
+    });
+
     await t.test(
       'a phone without Media Session or workers still gets native playback',
       async () => {
@@ -365,6 +413,7 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await audio.getAttribute('src'), null);
       assert.equal(await page.locator('#countdown').textContent(), '');
       assert.equal(await page.evaluate(() => navigator.mediaSession.playbackState), 'none');
+      assert.equal(await page.evaluate(() => qa.urls.size), 0);
       await page.locator('#sound').tap();
       await nativeOn(page);
       assert.equal(await audio.evaluate((a) => a.loop), true);
