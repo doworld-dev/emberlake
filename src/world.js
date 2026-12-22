@@ -1,13 +1,11 @@
 import { createFire } from './fire.js';
 import { createAir } from './atmosphere.js';
 import { landscape, frame } from './landscape.js';
+import { canvasFire } from './canvas-fire.js';
 
 export function createWorld(onPop) {
-  const canvas = document.getElementById('lake');
-  const renderer = createFire(
-    canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false }),
-  );
-  canvas.dataset.renderer = 'webgl2';
+  let canvas = document.getElementById('lake');
+  let renderer, background;
   const air = createAir(document.getElementById('air'));
   let width, height, view, loaded;
   let time = 0;
@@ -17,6 +15,34 @@ export function createWorld(onPop) {
   let rainTarget = 0;
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let animation = 0;
+  let minFrame = 1000 / 62;
+  let heat = 0;
+
+  function useCanvas() {
+    // A canvas that acquired a WebGL context cannot later acquire a 2D one.
+    const replacement = canvas.cloneNode(false);
+    canvas.replaceWith(replacement);
+    canvas = replacement;
+    renderer = canvasFire(canvas);
+    canvas.dataset.renderer = 'canvas2d';
+    minFrame = 1000 / 32;
+    if (loaded) {
+      renderer.setScene(loaded, background);
+      for (let i = 0; i < 36; i++) renderer.advance(time - (36 - i) / 30, 1 / 30, 0, 1);
+      paint();
+    }
+  }
+
+  try {
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
+    if (gl) {
+      renderer = createFire(gl);
+      canvas.dataset.renderer = 'webgl2';
+      canvas.addEventListener('webglcontextlost', useCanvas, { once: true });
+    } else useCanvas();
+  } catch {
+    useCanvas();
+  }
 
   function burst(x, power) {
     air.burst(3 + Math.round(power * 12), x, power);
@@ -27,7 +53,9 @@ export function createWorld(onPop) {
     time += dt;
     const wind =
       Math.sin(time * 1.1) * 0.09 + Math.sin(time * 1.77) * 0.085 + Math.sin(time * 3.1) * 0.027;
-    renderer.advance(time, dt, wind);
+    const updraft = (loaded.h > loaded.w ? 1.18 : 1) + heat * 0.25;
+    renderer.advance(time, dt, wind, updraft);
+    heat *= Math.exp(-dt * 2.75);
     air.advance(time, dt, wind);
     if (time > nextPop) {
       burst((Math.random() - 0.5) * 0.58, Math.random());
@@ -40,6 +68,7 @@ export function createWorld(onPop) {
     if (!view) return;
     const light =
       0.83 +
+      heat * 0.29 +
       0.13 * Math.sin(time * 15.1) +
       0.12 * Math.sin(time * 9.7) +
       0.09 * Math.sin(time * 27.8);
@@ -55,6 +84,7 @@ export function createWorld(onPop) {
       await image.decode();
       if (plate !== landscape(innerWidth, innerHeight)) return;
       loaded = plate;
+      background = image;
       renderer.setScene(plate, image);
     }
     width = innerWidth;
@@ -75,7 +105,7 @@ export function createWorld(onPop) {
     animation = 0;
     if (paused || document.hidden) return;
     const dt = 0.82 * Math.min(0.08, (now - last) / 1000);
-    if (dt > 0) {
+    if (now - last >= minFrame) {
       last = now;
       const steps = Math.ceil(dt / 0.024);
       for (let i = 0; i < steps; i++) update(dt / steps);
@@ -121,6 +151,7 @@ export function createWorld(onPop) {
       const dx = (x - view.x) / view.unit;
       const dy = (view.y - y) / view.unit;
       if (Math.abs(dx) > 0.46 || dy < -0.18 || dy > 0.52) return false;
+      heat = 1;
       burst(dx * 0.72, 1);
       return true;
     },

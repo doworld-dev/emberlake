@@ -95,13 +95,14 @@ export function createFire(gl) {
     gl.uniform2f(u.shore, (water - y) / unit, (cabin - x) / unit);
   }
 
-  function advance(t, dt, wind) {
+  function advance(t, dt, wind, updraft) {
     const u = begin(flow, next);
     sampler(u.noiseTex, 0, noise);
     sampler(u.previous, 1, current.tex);
     gl.uniform1f(u.time, t);
     gl.uniform1f(u.stepSize, dt);
     gl.uniform1f(u.wind, wind);
+    gl.uniform1f(u.updraft, updraft);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     [current, next] = [next, current];
   }

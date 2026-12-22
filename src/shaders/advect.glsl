@@ -2,6 +2,7 @@
 uniform sampler2D previous;
 uniform float stepSize;
 uniform float wind;
+uniform float updraft;
 
 float jet(float x, float center, float radius, float seed) {
     vec3 jitter = noise4(vec2(seed, time * 5.3 + seed)).rgb;
@@ -21,6 +22,7 @@ void main() {
     float draft = bell((x-wind*h)*2.9);
     vec2 flow = vec2(-x * (.78 + h*.68) + wind * (.4 + h), 0.50 + .36*draft);
     flow += turbulence.xy * vec2(.95 + h*.27, .97);
+    flow.y *= updraft;
     vec2 back = uv - flow * stepSize/extent;
     vec2 slip = vec2(turbulence.z*.60, turbulence.w*.72) * stepSize/extent;
     vec3 gas = vec3(texture(previous, back + slip).r,
