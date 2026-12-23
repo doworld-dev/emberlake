@@ -98,7 +98,6 @@ button svg {
   stroke-linejoin: round;
   flex-shrink: 0;
 }
-h1,
 h2,
 p {
   margin: 0;
@@ -120,28 +119,10 @@ header {
   inset: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: max(var(--top), env(safe-area-inset-top)) max(var(--side), env(safe-area-inset-right)) 0
     max(var(--side), env(safe-area-inset-left));
   pointer-events: none;
-}
-h1 {
-  display: flex;
-  align-items: center;
-  gap: 0.34em;
-  font-family: 'Baskerville', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  letter-spacing: -0.036em;
-  font-size: clamp(28px, 2.2vw, 38px);
-  font-weight: 500;
-  line-height: 1;
-  text-shadow:
-    0 1px 18px #07060a,
-    0 1px 4px #08080a88;
-}
-.mark {
-  height: 1.15em;
-  width: 1em;
-  filter: drop-shadow(0 2px 6px rgba(19, 12, 5, 0.35));
 }
 .tools {
   display: flex;
@@ -451,9 +432,6 @@ input[type='range']:active::-webkit-slider-thumb {
     width: 19px;
     height: 19px;
   }
-  h1 {
-    font-size: 26px;
-  }
   .mixer {
     width: min(464px, calc(100% - 32px));
     gap: 16px;
@@ -500,9 +478,6 @@ input[type='range']:active::-webkit-slider-thumb {
   }
 }
 @media (max-width: 375px) {
-  h1 {
-    font-size: 23px;
-  }
   .tools {
     gap: 6px;
   }
@@ -638,28 +613,6 @@ input[type='range']:active::-webkit-slider-thumb {
         <canvas id="air" aria-hidden="true"></canvas>
       </div>
       <header class="hud">
-        <h1 lang="en">
-          <svg viewBox="0 0 34 40" class="mark" aria-hidden="true">
-            <defs>
-              <linearGradient id="sunset" x1="0" y1="0" x2=".3" y2="1">
-                <stop stop-color="#ffd292" />
-                <stop offset="1" stop-color="#ff803b" />
-              </linearGradient>
-            </defs>
-            <path
-              fill="url(#sunset)"
-              d="M16.3 1.2C18.7 11.4 4.8 13 4.8 23.1c0 4.81 3.21 8.22 8.18 9.6-6.49-6.72 4.05-10.21 4.72-16.86 6.38 7.17.72 11.21 1.99 14.75 2.17-1.78 3.76-4.3 4.06-7.19 1.84 3.53-.9 7.35-2.04 8.51 6.77-2.3 10.94-10.08 5.27-18.85.05 2.7-1.53 4.67-2.63 5.28C25.58 11.33 21.6 4.4 16.3 1.2Z"
-            />
-            <path
-              d="M1.8 35.3c4.9-3.38 9.5-.8 15.2-.8 5.35 0 9.36-2.9 15.2-.21M9 38.22c5.2-.76 10.02 1.29 15.9-.43"
-              fill="none"
-              stroke="#ffad67"
-              stroke-width="1.5"
-              stroke-linecap="round"
-            />
-          </svg>
-          Emberlake
-        </h1>
         <div class="tools" role="group" aria-label="감상 설정">
           <button id="motion" class="tool hint" aria-label="움직임 멈추기" aria-keyshortcuts="P">
             <svg aria-hidden="true"><use href="#i-pause" /></svg>

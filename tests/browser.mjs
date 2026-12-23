@@ -164,7 +164,7 @@ async function clip(page) {
 
 async function checkLayout(page) {
   const issues = await page.evaluate(() => {
-    const nodes = [...document.querySelectorAll('button,input,.mixer,h1,#schedule')];
+    const nodes = [...document.querySelectorAll('button,input,.mixer,#schedule')];
     const problems = [];
     for (const el of nodes) {
       const b = el.getBoundingClientRect();
@@ -178,11 +178,12 @@ async function checkLayout(page) {
         if (!el.contains(hit)) problems.push([el.id || el.textContent, 'covered by', hit?.id]);
       }
     }
-    if (
-      document.querySelector('h1').getBoundingClientRect().right >
-      document.querySelector('.tools').getBoundingClientRect().left
-    )
-      problems.push('header collision');
+    const header = document.querySelector('header');
+    if (header.querySelector('h1, .mark') || header.textContent.includes('Emberlake'))
+      problems.push('unexpected header logo');
+    const right = header.querySelector('.tools').getBoundingClientRect().right;
+    if (Math.abs(innerWidth - right - parseFloat(getComputedStyle(header).paddingRight)) > 1)
+      problems.push('controls moved out of the top right');
     return problems;
   });
   assert.deepEqual(issues, [], JSON.stringify({ viewport: page.viewportSize(), issues }));
